@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useResume } from '../context/ResumeContext';
 import { ZoomIn, ZoomOut, Maximize2, Download, CheckCircle, FileText } from 'lucide-react';
 import html2canvas from 'html2canvas';
@@ -11,9 +11,23 @@ import MinimalTemplate from '../templates/MinimalTemplate';
 export default function PreviewPanel({ isActive }) {
   const { personalInfo, experience, education, projects, skills, themeSettings } = useResume();
   const [zoom, setZoom] = useState(0.85);
+  const [viewportScale, setViewportScale] = useState(1);
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
   const printRef = useRef(null);
+
+  useEffect(() => {
+    const updateViewportScale = () => {
+      const availableWidth = window.innerWidth - 48;
+      const maxScale = Math.max(0.5, Math.min(1, availableWidth / 794));
+      setViewportScale(maxScale);
+    };
+
+    updateViewportScale();
+    window.addEventListener('resize', updateViewportScale);
+
+    return () => window.removeEventListener('resize', updateViewportScale);
+  }, []);
 
   const handleZoomIn = () => setZoom((prev) => Math.min(prev + 0.1, 1.5));
   const handleZoomOut = () => setZoom((prev) => Math.max(prev - 0.1, 0.4));
@@ -158,9 +172,9 @@ export default function PreviewPanel({ isActive }) {
         <div
           className="resume-paper-shadow"
           style={{
-            transform: `scale(${zoom})`,
+            transform: `scale(${Math.min(zoom, viewportScale)})`,
             transformOrigin: 'top center',
-            marginBottom: `${(1123 * (zoom - 1)) + 40}px` // Adjust scroll offset issues caused by scale transforms
+            marginBottom: `${(1123 * Math.min(zoom, viewportScale) - 1123) * -1 + 40}px`
           }}
         >
           <div
